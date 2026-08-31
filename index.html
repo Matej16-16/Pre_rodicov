@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BabySteps - Interaktívny sprievodca rodičovstvom od tehotenstva po predškolský vek. Sledujte vývoj dieťaťa s virtuálnou asistentkou Eliškou, zapisujte míľniky a plňte checklisty.">
+    <meta name="keywords" content="rodičovstvo, bábätko, príkrmy, tehotenstvo, vývoj dieťaťa, novorodenec, batoľa, predškolák, míľniky, Eliška">
+    <meta name="author" content="BabySteps">
+    <title>BabySteps | Sprievodca rodičovstvom s asistentkou Eliškou</title>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+    window.onerror = function(message, source, lineno, colno, error) {
+        var errDiv = document.getElementById('debug-error-banner');
+        if (!errDiv) {
+            errDiv = document.createElement('div');
+            errDiv.id = 'debug-error-banner';
+            errDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;background:#ff3b30;color:white;padding:16px;z-index:99999;font-family:sans-serif;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.3);line-height:1.5;box-sizing:border-box;';
+            document.documentElement.appendChild(errDiv);
+        }
+        errDiv.innerHTML = '<strong>Chyba JavaScriptu:</strong> ' + message + '<br><small>Súbor: ' + source + ' | Riadok: ' + lineno + ' | Stĺpec: ' + colno + '</small><br><button onclick="this.parentElement.remove()" style="margin-top:8px;background:white;color:#ff3b30;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-weight:bold;">Zavrieť</button>';
+        return false;
+    };
+    </script>
+</head>
+<body>
+
+    <!-- ========================================== -->
+    <!-- LANDING PAGE (Shown when logged out)       -->
+    <!-- ========================================== -->
+    <div id="landingPage" class="landing-container">
+        <header class="landing-header">
+            <div class="logo">
+                <span class="logo-icon">👶</span> BabySteps
+            </div>
+            <div>
+                <button class="btn-secondary" onclick="openAuthModal('login')">Prihlásiť sa</button>
+                <button class="btn-primary" style="width: auto; margin-left: 8px;" onclick="openAuthModal('register')">Registrácia</button>
+            </div>
+        </header>
+
+        <main class="landing-hero">
+            <div class="landing-hero-content">
+                <span class="landing-badge">Váš digitálny sprievodca rodičovstvom</span>
+                <h1>Sprevádzame vás od bruška po školskú tašku</h1>
+                <p>
+                    Vytvorte si účet a spoznajte <strong>Elišku</strong> – virtuálnu asistentku, ktorá rastie spolu s vaším dieťaťom. Získajte podrobné rady pre každé obdobie, plňte checklisty, sledujte míľniky a pýtajte sa na všetko, čo vás zaujíma.
+                </p>
+                <div class="landing-cta">
+                    <button class="btn-primary" style="padding: 16px 32px; font-size: 16px; width: auto;" onclick="openAuthModal('register')">
+                        Začať bezplatne 🚀
+                    </button>
+                    <button class="btn-secondary" style="padding: 16px 32px; font-size: 16px; width: auto; margin-left: 12px;" onclick="openAuthModal('login')">
+                        Už mám účet
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <section class="landing-features">
+            <div class="landing-feature-card">
+                <div class="feature-icon">👩‍🍼</div>
+                <h3>Asistentka Eliška</h3>
+                <p>Jej vzhľad, vedomosti a tón komunikácie sa menia podľa aktuálneho veku vášho bábätka. Odpovedá na vaše otázky.</p>
+            </div>
+            <div class="landing-feature-card">
+                <div class="feature-icon">✅</div>
+                <h3>Checklisty a vlastné úlohy</h3>
+                <p>Nezmeškajte žiadnu preventívnu prehliadku či dôležitý krok. Pridajte si vlastné úlohy na mieru vášmu dňu.</p>
+            </div>
+            <div class="landing-feature-card">
+                <div class="feature-icon">📈</div>
+                <h3>Denník míľnikov</h3>
+                <p>Zaznamenávajte si rastové údaje, prvé zúbky, úsmevy a krôčiky. Vaša osobná kronika úspechov dieťatka.</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- APP CONTAINER (Shown when logged in)       -->
+    <!-- ========================================== -->
+    <div id="appContainer" class="app-wrapper" style="display: none;">
+        <!-- App Header -->
+        <header>
+            <div class="logo" onclick="navigateToPage('dashboard')" style="cursor: pointer;">
+                <span class="logo-icon">👶</span> BabySteps
+            </div>
+            
+            <!-- Navigation links -->
+            <nav style="display: flex; gap: 12px; margin-left: 20px; flex-grow: 1;">
+                <button class="child-profile-btn" id="navDashboardBtn" onclick="navigateToPage('dashboard')" style="border-color: var(--theme-primary); background: var(--theme-bg-soft); color: var(--theme-primary); padding: 8px 14px; font-size: 13px; margin: 0;">
+                    📋 Nástenka
+                </button>
+                <button class="child-profile-btn" id="navCommunityBtn" onclick="navigateToPage('community')" style="padding: 8px 14px; font-size: 13px; margin: 0;">
+                    💬 Komunita <span id="comm-unread-badge-main" class="comm-badge" style="display: none; margin-left: 4px;">0</span>
+                </button>
+                <button class="child-profile-btn" id="navRecipesBtn" onclick="navigateToPage('recipes')" style="padding: 8px 14px; font-size: 13px; margin: 0;">
+                    🍽️ Recepty
+                </button>
+            </nav>
+            
+            <div class="header-meta">
+                <span id="welcomeUserText" onclick="openParentProfileModal()" style="font-weight: 700; color: var(--theme-primary); font-size: 14px; margin-right: 8px; cursor: pointer; text-decoration: underline;" title="Upraviť môj profil"></span>
+                
+                <!-- Messages shortcut button -->
+                <button class="child-profile-btn" id="headerMsgBtn" onclick="goToChatsShortcut()" style="padding: 8px 14px; font-size: 13px; margin: 0; position: relative;" title="Moje správy">
+                    💬 Správy <span id="header-unread-badge" class="chat-badge" style="display: none; margin-left: 4px;">0</span>
+                </button>
+
+                <!-- Child Switcher Button -->
+                <button class="child-profile-btn" id="profileBtn" onclick="openChildrenModal()">
+                    <span>⚙️</span> <span id="profileBtnText">Moje deti (Žiadne)</span>
+                </button>
+                
+                <button class="btn-secondary" onclick="logout()" style="padding: 8px 14px; font-size: 13px;">
+                    Odhlásiť sa
+                </button>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- Dashboard View -->
+            <div id="dashboardView">
+                <!-- Assistant Hero Card (More compact) -->
+            <section class="assistant-hero" style="padding: 24px 32px; margin-bottom: 24px;">
+                <div class="assistant-avatar-container">
+                    <img src="assets/avatar_pregnancy.jpg" alt="Virtuálna asistentka Eliška" class="assistant-avatar" id="assistantAvatar" style="width: 100px; height: 100px;">
+                </div>
+                <div class="assistant-bubble">
+                    <span class="assistant-tag" id="assistantStageTag">Tehotenstvo</span>
+                    <h1 id="assistantTitle" style="font-size: 22px; margin-bottom: 6px;">Ahoj, som tvoja asistentka Eliška!</h1>
+                    <p class="assistant-text" id="assistantGreeting" style="font-size: 14px;">
+                        Teším sa, že ťa môžem sprevádzať. Prechádzaj jednotlivými obdobiami na osi nižšie a zisti, čo ťa čaká.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Timeline Section -->
+            <section class="timeline-section" aria-label="Os vývoja dieťaťa" style="margin-bottom: 24px;">
+                <div class="timeline" id="timeline" style="padding: 16px 20px;">
+                    <div class="timeline-progress" id="timelineProgress"></div>
+                    
+                    <div class="timeline-step active" onclick="handleTimelineClick(0)" data-stage="0" id="step-0">
+                        <div class="timeline-node" id="node-0" style="width: 38px; height: 38px; font-size: 16px;">🤰</div>
+                        <div class="timeline-label" style="font-size: 12px; margin-top: 8px;">Tehotenstvo</div>
+                        <div class="timeline-age" style="font-size: 10px;">Pred narodením</div>
+                    </div>
+                    
+                    <div class="timeline-step" onclick="handleTimelineClick(1)" data-stage="1" id="step-1">
+                        <div class="timeline-node" id="node-1" style="width: 38px; height: 38px; font-size: 16px;">🍼</div>
+                        <div class="timeline-label" style="font-size: 12px; margin-top: 8px;">Novorodenec</div>
+                        <div class="timeline-age" style="font-size: 10px;">0 - 1 mesiac</div>
+                    </div>
+                    
+                    <div class="timeline-step" onclick="handleTimelineClick(2)" data-stage="2" id="step-2">
+                        <div class="timeline-node" id="node-2" style="width: 38px; height: 38px; font-size: 16px;">🧸</div>
+                        <div class="timeline-label" style="font-size: 12px; margin-top: 8px;">Dojča</div>
+                        <div class="timeline-age" style="font-size: 10px;">1 - 12 mesiacov</div>
+                    </div>
+                    
+                    <div class="timeline-step" onclick="handleTimelineClick(3)" data-stage="3" id="step-3">
+                        <div class="timeline-node" id="node-3" style="width: 38px; height: 38px; font-size: 16px;">🏃</div>
+                        <div class="timeline-label" style="font-size: 12px; margin-top: 8px;">Batoľa</div>
+                        <div class="timeline-age" style="font-size: 10px;">1 - 3 roky</div>
+                    </div>
+                    
+                    <div class="timeline-step" onclick="handleTimelineClick(4)" data-stage="4" id="step-4">
+                        <div class="timeline-node" id="node-4" style="width: 38px; height: 38px; font-size: 16px;">🎒</div>
+                        <div class="timeline-label" style="font-size: 12px; margin-top: 8px;">Predškolák</div>
+                        <div class="timeline-age" style="font-size: 10px;">3 - 6 rokov</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Re-structured Content Grid -->
+            <div class="content-grid">
+                
+                <!-- Left Column (Main Focus - Checklist Dashboard) -->
+                <main class="panel" style="padding: 24px 32px;">
+                    <div class="advice-tabs" style="border-bottom: 2px solid var(--border-line); margin-bottom: 24px;">
+                        <button class="advice-tab active" onclick="switchMainTab('tasks')" id="tab-main-tasks" style="font-size: 16px; padding: 12px 20px;">✅ Úlohy a Checklisty</button>
+                        <button class="advice-tab" onclick="switchMainTab('milestones')" id="tab-main-milestones" style="font-size: 16px; padding: 12px 20px;">🏆 Vývojové Míľniky & Denník</button>
+                        <button class="advice-tab" onclick="switchMainTab('calculators')" id="tab-main-calculators" style="font-size: 16px; padding: 12px 20px;">🧮 Kalkulačky a Nástroje</button>
+                    </div>
+
+                    <!-- TAB 2: TASKS & CHECKLIST -->
+                    <div id="main-content-tasks" class="advice-content-item active">
+                        <h3 class="advice-section-title" style="margin-top:0;">Dôležité lekárske poradne a úlohy</h3>
+                        <p style="color:var(--text-muted); font-size: 14px; margin-bottom: 20px;">Plňte dôležité míľnikové úlohy a pridajte si svoje vlastné denné pripomienky.</p>
+                        
+                        <ul class="checklist-items" id="checklistItems"></ul>
+                        
+                        <form id="customTaskForm" onsubmit="addCustomTask(event)" style="display: flex; gap: 8px; margin-top: 20px; border-top: 1px dashed var(--border-line); padding-top: 20px;">
+                            <input type="text" id="customTaskInput" class="form-input" placeholder="Pridať vlastnú úlohu..." required style="padding: 10px 16px;">
+                            <button type="submit" class="btn-primary" style="width: auto; margin: 0; padding: 10px 24px; white-space: nowrap;">+ Pridať</button>
+                        </form>
+                    </div>
+
+                    <!-- TAB 4: DEVELOPMENTAL MILESTONES & JOURNAL -->
+                    <div id="main-content-milestones" class="advice-content-item">
+                        <h3 class="advice-section-title" style="margin-top:0;">Vývojové míľniky a Denník rastu</h3>
+                        <p style="color:var(--text-muted); font-size: 14px; margin-bottom: 8px;">Odškrtnite si míľniky, ktoré vaše dieťatko zvládlo, a zapíšte si jeho vývoj.</p>
+                        <div id="babySummaryText" style="font-weight: 600; color: var(--text-muted); font-size: 13px; margin-bottom: 20px;"></div>
+                        
+                        <!-- Milestones Checklist Container -->
+                        <ul class="checklist-items" id="milestonesChecklistItems" style="margin-bottom: 24px;"></ul>
+                        
+                        <!-- Journal section merged here -->
+                        <div style="border-top: 1px dashed var(--border-line); padding-top: 24px; margin-top: 24px;">
+                            <h3 class="journal-subtitle" style="font-size: 16px; margin-bottom: 12px; font-weight:700;">Zapísať nový úspech / meranie</h3>
+                            
+                            <form id="milestoneForm" onsubmit="addMilestone(event)" style="display: grid; gap: 12px; margin-bottom: 24px; background: rgba(0,0,0,0.01); padding: 16px; border-radius: 12px; border: 1px solid var(--border-line);">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label for="milestoneTitle" style="font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Čo sa podarilo? (Názov míľnika)*</label>
+                                    <input type="text" id="milestoneTitle" class="form-input" placeholder="Napr. Prvý úsmev, prvé kroky..." required style="padding: 8px 12px; font-size:13px; margin:0;">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label for="milestoneDate" style="font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Kedy sa to stalo?*</label>
+                                    <input type="date" id="milestoneDate" class="form-input" required style="padding: 8px 12px; font-size:13px; margin:0;">
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label for="milestoneWeight" style="font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Váha (g) - voliteľné</label>
+                                        <input type="number" id="milestoneWeight" class="form-input" placeholder="Napr. 3500" style="padding: 8px 12px; font-size:13px; margin:0;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label for="milestoneHeight" style="font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Výška (cm) - voliteľné</label>
+                                        <input type="number" id="milestoneHeight" class="form-input" placeholder="Napr. 52" style="padding: 8px 12px; font-size:13px; margin:0;">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-primary" style="margin: 10px 0 0 0; font-size: 13px; padding: 10px 16px;">Pridať do denníka</button>
+                            </form>
+                            
+                            <h3 class="journal-subtitle" style="font-size: 16px; margin-bottom: 12px; font-weight:700;">História zaznamenaných míľnikov</h3>
+                            <div class="milestones-list" id="milestonesList" style="max-height: 250px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: CALCULATORS & GENERATORS -->
+                    <div id="main-content-calculators" class="advice-content-item">
+                        <!-- Subtabs for calculators -->
+                        <div class="advice-tabs" style="margin-bottom: 20px; font-size: 13px;">
+                            <button class="advice-tab active" onclick="switchCalcSubtab('fever')" id="tab-calc-fever">🌡️ Dávkovanie liekov</button>
+                            <button class="advice-tab" onclick="switchCalcSubtab('vax')" id="tab-calc-vax">📅 Očkovací kalendár</button>
+                            <button class="advice-tab" onclick="switchCalcSubtab('sleep')" id="tab-calc-sleep">💤 Spánok a bdelé okná</button>
+                        </div>
+
+                        <!-- Fever syrup dosage calculator -->
+                        <div id="calc-fever" class="calc-panel-item active">
+                            <h3 class="advice-section-title" style="margin-top:0;">Kalkulačka dávkovania sirupov (proti horúčke)</h3>
+                            <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+                                Výpočet dávky Paracetamolu a Ibuprofenu pre deti na základe hmotnosti. Orientačné dávkovanie zohľadňuje lekárske štandardy.
+                            </p>
+                            
+                            <div class="form-row" style="max-width: 320px; margin-bottom: 20px;">
+                                <div class="form-group">
+                                    <label for="calcWeightInput">Hmotnosť dieťaťa (kg)*</label>
+                                    <input type="number" step="0.1" id="calcWeightInput" class="form-input" placeholder="Napr. 8.5" oninput="calculateSyrupDosage()">
+                                </div>
+                            </div>
+
+                            <div class="dosage-results-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:16px;">
+                                <!-- Paracetamol Card -->
+                                <div class="journal-form-card" style="border-left: 5px solid #a18cd1; background:white;">
+                                    <h4 style="font-weight:700; margin-bottom:6px;">Paracetamol (15 mg/kg)</h4>
+                                    <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Napr. Panadol sirup (24mg / 1ml)</p>
+                                    <div style="font-size:24px; font-weight:800; color:var(--text-main); margin-bottom:8px;" id="dosageParacetamolVal">- ml</div>
+                                    <span style="font-size:12px; color:var(--text-muted); display:block;">Opakovať každých 6 hodín (max. 4-krát denne).</span>
+                                </div>
+
+                                <!-- Ibuprofen 2% Card -->
+                                <div class="journal-form-card" style="border-left: 5px solid #ff9b71; background:white;">
+                                    <h4 style="font-weight:700; margin-bottom:6px;">Ibuprofen 2% (10 mg/kg)</h4>
+                                    <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Napr. Nurofen pre deti (20mg / 1ml)</p>
+                                    <div style="font-size:24px; font-weight:800; color:var(--text-main); margin-bottom:8px;" id="dosageIbuprofen2Val">- ml</div>
+                                    <span style="font-size:12px; color:var(--text-muted); display:block;">Opakovať každých 6-8 hodín (max. 3-krát denne).</span>
+                                </div>
+
+                                <!-- Ibuprofen 4% Card -->
+                                <div class="journal-form-card" style="border-left: 5px solid #f08080; background:white;">
+                                    <h4 style="font-weight:700; margin-bottom:6px;">Ibuprofen 4% (10 mg/kg)</h4>
+                                    <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Napr. Nurofen Active (40mg / 1ml)</p>
+                                    <div style="font-size:24px; font-weight:800; color:var(--text-main); margin-bottom:8px;" id="dosageIbuprofen4Val">- ml</div>
+                                    <span style="font-size:12px; color:var(--text-muted); display:block;">Pre staršie/ťažšie deti. Max. 3-krát denne.</span>
+                                </div>
+                            </div>
+
+                            <div style="background:#fff3cd; border: 1px solid #ffeeba; border-radius: 12px; padding: 12px 16px; font-size:12px; color: #856404; margin-top:20px;">
+                                ⚠️ <strong>Upozornenie:</strong> Tento prepočet má len informatívny charakter. Dávkovanie konzultujte s lekárom alebo lekárnikom. Pred podaním si prečítajte príbalovú informáciu.
+                            </div>
+                        </div>
+
+                        <!-- Vaccination Schedule calculator -->
+                        <div id="calc-vax" class="calc-panel-item">
+                            <h3 class="advice-section-title" style="margin-top:0;">Očkovací kalendár dieťaťa</h3>
+                            <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;" id="vaxCalculatorIntro">
+                                Vygenerovaný kalendár povinných očkovaní v SR pre aktívne vybrané dieťatko.
+                            </p>
+                            
+                            <table class="vax-table" style="width:100%; border-collapse: collapse; text-align:left; font-size:13px;">
+                                <thead>
+                                    <tr style="border-bottom: 2px solid var(--border-line); font-weight: 700; color: var(--text-main);">
+                                        <th style="padding: 10px 6px;">Vek / Termín</th>
+                                        <th style="padding: 10px 6px;">Očkovanie proti</th>
+                                        <th style="padding: 10px 6px;">Typ očkovania</th>
+                                        <th style="padding: 10px 6px;">Približný Dátum</th>
+                                        <th style="padding: 10px 6px; text-align: center;">Absolvované</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vaxTableBody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Sleep wake windows generator -->
+                        <div id="calc-sleep" class="calc-panel-item">
+                            <h3 class="advice-section-title" style="margin-top:0;">Bdelé okná a spánkový harmonogram</h3>
+                            <p style="color:var(--text-muted); font-size:13px; margin-bottom:20px;" id="sleepCalcIntro">
+                                Odporúčaný harmonogram spánkových cyklov prispôsobený aktuálnemu veku dieťatka.
+                            </p>
+
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; align-items:start;">
+                                <div class="journal-form-card" style="background:white; padding:18px;">
+                                    <h4 style="font-weight:700; margin-bottom:12px; color:var(--theme-primary);" id="sleepStatsTitle">Odporúčané hodnoty</h4>
+                                    <ul class="advice-list" id="sleepStatsList" style="font-size:13px;">
+                                        <!-- Dynamic list of recommendations -->
+                                    </ul>
+                                </div>
+                                <div class="journal-form-card" style="background:white; padding:18px;">
+                                    <h4 style="font-weight:700; margin-bottom:12px;" id="sleepTimelineTitle">Príklad dňa</h4>
+                                    <div class="sleep-timeline" id="sleepTimelineContainer" style="display:flex; flex-direction:column; gap:8px;">
+                                        <!-- Dynamic timeline representation -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sprievodca vývojom (Restored below the tabs in the left column) -->
+                    <section class="panel" style="margin-top: 24px; padding: 24px 32px;">
+                        <h2 class="panel-title" style="font-size: 18px; margin-bottom: 12px; font-weight: 700;">
+                            <span class="panel-title-icon">📖</span> 
+                            <span>Sprievodca vývojom: </span><span id="guideStageTitle" style="color: var(--theme-primary);">Tehotenstvo</span>
+                        </h2>
+                        <p style="color:var(--text-muted); font-size: 13px; margin-bottom: 16px;">Prehľad vývoja dieťatka v aktuálnom období.</p>
+                        
+                        <!-- Sub-stage selector container (shown only when in Batoľa) -->
+                        <div id="toddlerSubtabsContainer" style="display: none; flex-direction: column; gap: 8px; margin-bottom: 20px; background: rgba(0,0,0,0.02); padding: 12px; border-radius: 12px; border: 1px solid var(--border-line);">
+                            <span style="font-size: 11px; font-weight: bold; color: var(--text-muted); text-transform: uppercase;">Podfázy batoľaťa:</span>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <button class="child-profile-btn" id="toddlerSubstageBtn-0" onclick="switchToddlerSubstage(0)" style="padding: 6px 12px; font-size: 11px; margin: 0; border-radius: 12px; border-color: var(--theme-primary); background: var(--theme-bg-soft); color: var(--theme-primary);">12 - 18 mes.</button>
+                                <button class="child-profile-btn" id="toddlerSubstageBtn-1" onclick="switchToddlerSubstage(1)" style="padding: 6px 12px; font-size: 11px; margin: 0; border-radius: 12px;">18 - 24 mes.</button>
+                                <button class="child-profile-btn" id="toddlerSubstageBtn-2" onclick="switchToddlerSubstage(2)" style="padding: 6px 12px; font-size: 11px; margin: 0; border-radius: 12px;">24 - 36 mes.</button>
+                            </div>
+                        </div>
+
+                        <!-- Guide Advice Tabs -->
+                        <div class="advice-tabs" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--border-line); padding-bottom: 8px;">
+                            <button class="advice-tab active" onclick="switchAdviceTab('physical')" id="tab-physical" style="padding: 6px 12px; font-size: 13px;">Fyzický vývoj</button>
+                            <button class="advice-tab" onclick="switchAdviceTab('mental')" id="tab-mental" style="padding: 6px 12px; font-size: 13px;">Psychický vývoj</button>
+                            <button class="advice-tab" onclick="switchAdviceTab('nutrition')" id="tab-nutrition" style="padding: 6px 12px; font-size: 13px;">Strava a výživa</button>
+                            <button class="advice-tab" onclick="switchAdviceTab('tips')" id="tab-tips" style="padding: 6px 12px; font-size: 13px;">Praktické rady</button>
+                        </div>
+                        
+                        <div style="max-height: 350px; overflow-y: auto; padding-right: 4px;">
+                            <div id="advice-physical" class="advice-content-item active" style="font-size: 13px; line-height:1.5;"></div>
+                            <div id="advice-mental" class="advice-content-item" style="font-size: 13px; line-height:1.5;"></div>
+                            <div id="advice-nutrition" class="advice-content-item" style="font-size: 13px; line-height:1.5;"></div>
+                            <div id="advice-tips" class="advice-content-item" style="font-size: 13px; line-height:1.5;"></div>
+                        </div>
+                    </section>
+
+                </main>
+
+                <aside class="panel" style="padding: 24px 32px;">
+                    <h2 class="panel-title" style="font-size: 18px; margin-bottom: 12px; font-weight: 700;">
+                        <span class="panel-title-icon">🛒</span> 
+                        <span>Nákupná výbavička</span>
+                    </h2>
+                    <p style="color:var(--text-muted); font-size: 13px; margin-bottom: 16px; line-height: 1.4;">
+                        Odškrtnite si veci, ktoré už máte zakúpené. Zoznam je prispôsobený pre každé vývojové obdobie.
+                    </p>
+                    
+                    <div class="gear-subtabs" style="display:flex; gap:10px; margin-bottom: 16px; flex-wrap: wrap;">
+                        <button class="child-profile-btn" id="gearMustTabBtn" onclick="switchGearSubtab('must')" style="border-color:var(--theme-primary); background:var(--theme-bg-soft); color:var(--theme-primary); padding: 6px 12px; font-size: 11px; margin: 0; border-radius: 12px;">Nezbytná (Must-Have)</button>
+                        <button class="child-profile-btn" id="gearNiceTabBtn" onclick="switchGearSubtab('nice')" style="padding: 6px 12px; font-size: 11px; margin: 0; border-radius: 12px;">Menej potrebná (Nice)</button>
+                    </div>
+
+                    <!-- Gear Checklist Container -->
+                    <ul class="checklist-items" id="gearChecklistItems" style="margin-bottom: 16px; max-height: 250px; overflow-y: auto;"></ul>
+
+                    <!-- Add custom gear item form -->
+                    <form id="customGearForm" onsubmit="addCustomGearItem(event)" style="display: flex; gap: 8px; border-top: 1px dashed var(--border-line); padding-top: 16px; margin: 0;">
+                        <input type="text" id="customGearInput" class="form-input" placeholder="Pridať položku..." required style="padding: 8px 12px; font-size: 13px; margin:0; flex-grow: 1;">
+                        <button type="submit" class="btn-primary" style="width: auto; margin: 0; padding: 8px 16px; white-space: nowrap; font-size: 13px;">+ Pridať</button>
+                    </form>
+                </aside>
+            </div> <!-- End of content-grid -->
+            </div> <!-- End of dashboardView -->
+
+            <!-- Community View -->
+            <div id="communityView" style="display: none;">
+                <div class="panel" style="padding: 24px 32px;">
+                    <h3 class="advice-section-title" style="margin-top:0;">Komunitná sieť rodičov</h3>
+                    <p style="color:var(--text-muted); font-size: 14px; margin-bottom: 20px;">
+                        Spojte sa s inými rodičmi, zdieľajte príspevky alebo inzerciu a komunikujte prostredníctvom správ.
+                    </p>
+                    
+                    <div class="advice-tabs" style="font-size: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border-line); padding-bottom: 8px;">
+                        <button class="advice-tab active" onclick="switchCommunitySubtab('feed')" id="tab-comm-feed">📋 Hlavná nástenka</button>
+                        <button class="advice-tab" onclick="switchCommunitySubtab('inzercia')" id="tab-comm-inzercia">🛒 Inzercia</button>
+                        <button class="advice-tab" onclick="switchCommunitySubtab('find')" id="tab-comm-find">🔍 Nájsť rodičov</button>
+                        <button class="advice-tab" onclick="switchCommunitySubtab('friends')" id="tab-comm-friends">👥 Priatelia & Žiadosti <span id="comm-request-badge" class="chat-badge" style="display: none;">0</span></button>
+                        <button class="advice-tab" onclick="switchCommunitySubtab('chats')" id="tab-comm-chats">💬 Chaty <span id="comm-unread-badge" class="chat-badge" style="display: none;">0</span></button>
+                    </div>
+
+                    <!-- Subtab 1: Hlavná nástenka (Feed) -->
+                    <div id="comm-content-feed" class="comm-panel-item active">
+                        <div class="panel" style="padding: 16px 20px; background: #faf9f6; border: 1px solid var(--border-line); border-radius: 16px; margin-bottom: 20px; box-shadow: none;">
+                            <h4 style="margin: 0 0 10px 0; font-size: 14px; font-weight: 700; color: var(--theme-primary);">Vytvoriť nový príspevok ✍️</h4>
+                            <form id="createPostForm" onsubmit="createCommunityPost(event)" style="display: flex; flex-direction: column; gap: 10px;">
+                                <textarea id="postContentInput" class="form-input" rows="3" placeholder="Zdieľajte niečo s ostatnými alebo predajte detskú výbavičku..." required style="padding: 10px 14px; font-size: 13px; font-family: inherit; resize: vertical; margin: 0;"></textarea>
+                                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                                    <div style="display: flex; gap: 6px; align-items: center;">
+                                        <label for="postTypeSelect" style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Typ príspevku:</label>
+                                        <select id="postTypeSelect" class="form-input" onchange="togglePostTypeFields()" style="padding: 6px 12px; font-size: 12px; margin: 0; height: 32px; width: 120px;">
+                                            <option value="status">Status 📝</option>
+                                            <option value="inzercia">Inzercia 🛒</option>
+                                        </select>
+                                    </div>
+                                    <!-- Optional fields for classifieds (Inzercia) -->
+                                    <div id="postInzerciaFields" style="display: none; gap: 8px; align-items: center;">
+                                        <input type="text" id="postPriceInput" class="form-input" placeholder="Cena (napr. 15€ / Zadarmo)" style="padding: 6px 12px; font-size: 12px; margin: 0; height: 32px; width: 150px;">
+                                        <input type="text" id="postLocationInput" class="form-input" placeholder="Lokalita (napr. Bratislava)" style="padding: 6px 12px; font-size: 12px; margin: 0; height: 32px; width: 150px;">
+                                    </div>
+                                    <button type="submit" class="btn-primary" style="margin: 0 0 0 auto; width: auto; padding: 8px 20px; font-size: 13px; border-radius: 20px;">Uverejniť príspevok 🚀</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div id="communityFeedContainer" style="display: flex; flex-direction: column; gap: 16px;">
+                            <!-- Feed posts dynamically rendered -->
+                        </div>
+                    </div>
+
+                    <!-- Subtab 2: Inzercia (Classifieds) -->
+                    <div id="comm-content-inzercia" class="comm-panel-item" style="display: none;">
+                        <div style="margin-bottom: 20px; display: flex; gap: 12px; align-items: center;">
+                            <input type="text" id="inzerciaSearchInput" class="form-input" placeholder="Vyhľadať tovar v inzercii..." oninput="renderClassifiedsOnly()" style="padding: 8px 14px; font-size: 13px; margin: 0; max-width: 320px;">
+                        </div>
+                        <div id="classifiedsFeedContainer" style="display: flex; flex-direction: column; gap: 16px;">
+                            <!-- Only classified ads rendered -->
+                        </div>
+                    </div>
+
+                    <!-- Subtab 3: Nájsť rodičov (Find Parents) -->
+                    <div id="comm-content-find" class="comm-panel-item" style="display: none;">
+                        <div style="margin-bottom: 20px; display: flex; gap: 12px; align-items: center; max-width: 400px;">
+                            <input type="text" id="parentSearchInput" class="form-input" placeholder="Vyhľadať rodičov podľa mena, mesta alebo fázy..." oninput="renderAllParents()" style="padding: 8px 14px; font-size: 13px; margin: 0;">
+                        </div>
+                        <div id="allParentsContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;">
+                            <!-- Parent cards populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Subtab 4: Priatelia & Žiadosti (Friends & Requests) -->
+                    <div id="comm-content-friends" class="comm-panel-item" style="display: none;">
+                        <div class="community-friends-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                            <!-- Left column: Requests -->
+                            <div class="panel" style="padding: 20px; border: 1px solid var(--border-line); border-radius: 16px; background: white; box-shadow: none;">
+                                <h4 style="margin: 0 0 16px 0; font-size: 15px; font-weight: 700; color: var(--theme-primary);">
+                                    ✉️ Prijaté žiadosti o priateľstvo
+                                </h4>
+                                <div id="friendRequestsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                                    <!-- Request items populated dynamically -->
+                                </div>
+                            </div>
+                            <!-- Right column: Friends List -->
+                            <div class="panel" style="padding: 20px; border: 1px solid var(--border-line); border-radius: 16px; background: white; box-shadow: none;">
+                                <h4 style="margin: 0 0 16px 0; font-size: 15px; font-weight: 700; color: var(--theme-primary);">
+                                    👥 Zoznam priateľov
+                                </h4>
+                                <div id="friendsListDisplayContainer" style="display: flex; flex-direction: column; gap: 10px;">
+                                    <!-- Friends list dynamically populated -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subtab 5: Chaty (Chats) -->
+                    <div id="comm-content-chats" class="comm-panel-item" style="display: none;">
+                        <div class="community-chat-layout" style="display: grid; grid-template-columns: 220px 1fr; gap: 20px; min-height: 420px; background: white; border: 1px solid var(--border-line); border-radius: 16px; overflow: hidden;">
+                            <!-- Left sidebar: friends -->
+                            <div class="chat-friends-list" style="border-right: 1px solid var(--border-line); background: var(--bg-base); padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+                                <h4 style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Moji priatelia</h4>
+                                <div id="activeFriendsContainer" style="display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 350px;">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+                            <!-- Right side: chat area -->
+                            <div class="chat-messaging-area" style="display: flex; flex-direction: column; height: 420px;">
+                                <div id="activeChatHeader" style="padding: 14px 20px; border-bottom: 1px solid var(--border-line); font-weight: 700; font-size: 14px; color: var(--text-main); background: #faf9f6;">
+                                    Vyberte priateľa zo zoznamu pre začatie konverzácie.
+                                </div>
+                                <div id="activeChatMessages" style="flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #fdfbf7;">
+                                    <!-- Message bubbles populated dynamically -->
+                                </div>
+                                <form id="activeChatForm" onsubmit="sendFriendMessage(event)" style="display: none; padding: 14px 20px; border-top: 1px solid var(--border-line); background: white; gap: 10px; align-items: center;">
+                                    <input type="text" id="activeChatInput" class="form-input" placeholder="Napíšte správu..." required style="border-radius: 20px; flex-grow: 1; padding: 10px 18px; font-size: 13px; margin: 0;">
+                                    <button type="submit" class="btn-primary" style="width: auto; border-radius: 20px; padding: 10px 22px; margin: 0; font-size: 13px; white-space: nowrap;">Odoslať 🚀</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Recipes View -->
+            <div id="recipesView" style="display: none;">
+                <div class="panel" style="padding: 24px 32px;">
+                    <h3 class="advice-section-title" style="margin-top:0;">🍽️ Databáza detských receptov</h3>
+                    <p style="color:var(--text-muted); font-size: 14px; margin-bottom: 20px;">
+                        Inšpirujte sa zdravými receptami pre rôzne štádiá vývoja dieťatka, alebo pridajte svoje vlastné overené dobroty.
+                    </p>
+                    
+                    <div style="display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                        <!-- Filter & Search -->
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="child-profile-btn active" id="recipeFilterBtn-all" onclick="filterRecipes('all')" style="border-color:var(--theme-primary); background:var(--theme-bg-soft); color:var(--theme-primary); padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 12px;">Všetky</button>
+                            <button class="child-profile-btn" id="recipeFilterBtn-0" onclick="filterRecipes(0)" style="padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 12px;">Tehotenstvo</button>
+                            <button class="child-profile-btn" id="recipeFilterBtn-1" onclick="filterRecipes(1)" style="padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 12px;">Novorodenec</button>
+                            <button class="child-profile-btn" id="recipeFilterBtn-2" onclick="filterRecipes(2)" style="padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 12px;">Dojča</button>
+                            <button class="child-profile-btn" id="recipeFilterBtn-3" onclick="filterRecipes(3)" style="padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 12px;">Batoľa</button>
+                            <button class="child-profile-btn" id="recipeFilterBtn-4" onclick="filterRecipes(4)" style="padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 12px;">Predškolák</button>
+                        </div>
+                        
+                        <div style="display: flex; gap: 8px; flex-grow: 1; max-width: 320px;">
+                            <input type="text" id="recipeSearchInput" class="form-input" placeholder="Hľadať recept..." oninput="renderRecipes()" style="padding: 8px 14px; font-size: 13px; margin: 0;">
+                        </div>
+                    </div>
+
+                    <div class="recipes-layout" style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+                        <!-- Recipes list -->
+                        <div>
+                            <div id="recipesContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;">
+                                <!-- Populate dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Add custom recipe form -->
+                        <div class="journal-form-card" style="background: rgba(0,0,0,0.01); border: 1px solid var(--border-line); padding: 20px; border-radius: 16px; height: fit-content;">
+                            <h3 class="journal-subtitle" style="font-size: 16px; margin-bottom: 12px; font-weight:700;">➕ Pridať vlastný recept</h3>
+                            
+                            <form id="customRecipeForm" onsubmit="addCustomRecipe(event)" style="display: grid; gap: 12px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label for="recipeNameInput" style="font-size:11px; font-weight:600; margin-bottom:4px; display:block;">Názov receptu*</label>
+                                    <input type="text" id="recipeNameInput" class="form-input" placeholder="Napr. Domáce tekvicové pyré" required style="padding: 8px 12px; font-size:13px; margin:0;">
+                                </div>
+                                
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label for="recipeStageSelect" style="font-size:11px; font-weight:600; margin-bottom:4px; display:block;">Vhodné pre fázu*</label>
+                                    <select id="recipeStageSelect" class="form-input" required style="padding: 8px 12px; font-size:13px; margin:0; height: 35px; width: 100%;">
+                                        <option value="0">Tehotenstvo</option>
+                                        <option value="1">Novorodenec (0 - 1 mes.)</option>
+                                        <option value="2">Dojča (1 - 12 mes.)</option>
+                                        <option value="3" selected>Batoľa (1 - 3 roky)</option>
+                                        <option value="4">Predškolák (3 - 6 rokov)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label for="recipeIngredientsInput" style="font-size:11px; font-weight:600; margin-bottom:4px; display:block;">Ingrediencie* (oddelené čiarkou)</label>
+                                    <input type="text" id="recipeIngredientsInput" class="form-input" placeholder="Napr. 200g tekvica hokkaido, 1 lyžička olivového oleja" required style="padding: 8px 12px; font-size:13px; margin:0;">
+                                </div>
+
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label for="recipeInstructionsInput" style="font-size:11px; font-weight:600; margin-bottom:4px; display:block;">Postup prípravy*</label>
+                                    <textarea id="recipeInstructionsInput" class="form-input" rows="4" placeholder="Opíšte stručný postup..." required style="padding: 8px 12px; font-size:13px; margin:0; font-family: inherit; resize: vertical;"></textarea>
+                                </div>
+
+                                <button type="submit" class="btn-primary" style="margin: 8px 0 0 0; font-size: 13px; padding: 10px 16px;">Vytvoriť recept 🍳</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Chat Heads Container -->
+    <div id="floatingChatHeadsContainer" class="floating-chat-heads"></div>
+
+    <!-- ========================================== -->
+    <!-- FLOATING CHAT WIDGET (Eliška)              -->
+    <!-- ========================================== -->
+    <div class="chat-widget-toggle" id="chatWidgetToggle" onclick="toggleChatWidget()">
+        <img src="assets/avatar_pregnancy.jpg" alt="Chat s Eliškou" id="chatWidgetAvatar">
+        <span class="chat-widget-pulse"></span>
+    </div>
+
+    <div class="chat-widget-window" id="chatWidgetWindow">
+        <div class="chat-widget-header">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:24px;">👩‍🍼</span>
+                <div>
+                    <h4 style="margin:0; font-weight:800; font-size:14px;">Asistentka Eliška</h4>
+                    <span style="font-size:10px; opacity:0.8;" id="chatWidgetSub">Online a pripravená pomôcť</span>
+                </div>
+            </div>
+            <button class="chat-widget-close" onclick="toggleChatWidget()">&times;</button>
+        </div>
+        
+        <div class="chat-history" id="chatHistory" style="flex-grow:1; max-height:none; height:320px;"></div>
+        
+        <!-- Quick replies container -->
+        <div class="chat-quick-replies" id="chatQuickReplies" style="padding: 8px 12px; background: rgba(0,0,0,0.01); border-top: 1px solid var(--border-line);"></div>
+        
+        <!-- Text Input Form -->
+        <form id="chatForm" onsubmit="sendUserMessage(event)" style="display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border-line); background: white; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;">
+            <input type="text" id="chatInput" class="form-input" placeholder="Napíšte otázku Eliške..." required style="border-radius: 20px; flex-grow: 1; padding: 8px 16px; font-size: 13px;">
+            <button type="submit" class="btn-primary" id="chatSendBtn" style="width: auto; border-radius: 20px; padding: 8px 16px; margin: 0; font-size: 13px; white-space: nowrap;">Odoslať</button>
+        </form>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALS SECTION                             -->
+    <!-- ========================================== -->
+
+    <!-- Authentication Modal (Login & Registration) -->
+    <div class="modal" id="authModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAuthModal()">&times;</button>
+            
+            <div class="auth-tabs" style="display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border-line); padding-bottom: 8px;">
+                <button class="advice-tab active" id="authTabLogin" onclick="switchAuthTab('login')" style="flex: 1;">Prihlásenie</button>
+                <button class="advice-tab" id="authTabRegister" onclick="switchAuthTab('register')" style="flex: 1;">Registrácia</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="loginEmail">E-mailová adresa</label>
+                    <input type="email" id="loginEmail" class="form-input" required placeholder="napr. mama@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Heslo</label>
+                    <input type="password" id="loginPassword" class="form-input" required placeholder="Vaše heslo">
+                </div>
+                <div id="loginError" style="color: #ff3b30; font-size: 13px; margin-bottom: 12px; display: none;">Nesprávny e-mail alebo heslo!</div>
+                <button type="submit" class="btn-primary" style="margin-top: 10px;">Prihlásiť sa</button>
+            </form>
+
+            <!-- Registration Form -->
+            <form id="registerForm" onsubmit="handleRegister(event)" style="display: none;">
+                <div class="form-group">
+                    <label for="registerName">Meno rodiča</label>
+                    <input type="text" id="registerName" class="form-input" required placeholder="napr. Mária, Ján">
+                </div>
+                <div class="form-group">
+                    <label>Rola rodiča</label>
+                    <div style="display: flex; gap: 20px; margin-top: 6px;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer;">
+                            <input type="radio" name="parentRole" value="mama" checked style="width: auto;"> Som mama
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer;">
+                            <input type="radio" name="parentRole" value="otec" style="width: auto;"> Som otec
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">E-mailová adresa</label>
+                    <input type="email" id="registerEmail" class="form-input" required placeholder="napr. mama@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Heslo</label>
+                    <input type="password" id="registerPassword" class="form-input" required placeholder="Minimálne 6 znakov">
+                </div>
+                <div id="registerError" style="color: #ff3b30; font-size: 13px; margin-bottom: 12px; display: none;">Tento e-mail je už zaregistrovaný!</div>
+                <button type="submit" class="btn-primary" style="margin-top: 10px;">Vytvoriť účet</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Parent Profile Modal -->
+    <div class="modal" id="parentProfileModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <button class="modal-close" onclick="closeParentProfileModal()">&times;</button>
+            <h3 class="modal-title">👤 Môj profil rodiča</h3>
+            
+            <form id="parentProfileForm" onsubmit="saveParentProfile(event)">
+                <div class="form-group">
+                    <label for="parentEmailDisplay">E-mailová adresa (nepresunuteľná)</label>
+                    <input type="email" id="parentEmailDisplay" class="form-input" readonly style="background: var(--theme-bg-soft); color: var(--text-muted); cursor: not-allowed; margin: 0;">
+                </div>
+                
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="parentNameInput">Moje meno*</label>
+                    <input type="text" id="parentNameInput" class="form-input" required placeholder="napr. Mária, Ján" style="margin: 0;">
+                </div>
+
+                <div class="form-group" style="margin-top: 12px;">
+                    <label style="display: block; margin-bottom: 4px;">Moja rola</label>
+                    <div style="display: flex; gap: 20px; margin-top: 6px;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer;">
+                            <input type="radio" name="parentRoleInput" id="parentRoleMama" value="mama" style="width: auto;"> Som mama
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer;">
+                            <input type="radio" name="parentRoleInput" id="parentRoleOtec" value="otec" style="width: auto;"> Som otec
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="parentPhoneInput">Telefónne číslo</label>
+                    <input type="tel" id="parentPhoneInput" class="form-input" placeholder="napr. +421 900 000 000" style="margin: 0;">
+                </div>
+
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="parentCityInput">Mesto / Región</label>
+                    <input type="text" id="parentCityInput" class="form-input" placeholder="napr. Bratislava, Košice" style="margin: 0;">
+                </div>
+
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="parentBioInput">Motto / Poznámka o mne</label>
+                    <textarea id="parentBioInput" class="form-input" rows="3" placeholder="Zdieľajte niečo o sebe, svojej rodičovskej filozofii..." style="resize: vertical; font-family: inherit; font-size: 13px; margin: 0;"></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary" style="margin-top: 16px; width: 100%;">Uložiť zmeny</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manage Children Modal -->
+    <div class="modal" id="childrenModal">
+        <div class="modal-content" style="max-width: 550px;">
+            <button class="modal-close" onclick="closeChildrenModal()">&times;</button>
+            <h3 class="modal-title">👦 Profily mojich detí 👧</h3>
+            
+            <!-- Children List -->
+            <div id="childrenListContainer" style="margin-bottom: 24px; display: flex; flex-direction: column; gap: 12px;"></div>
+
+            <div style="border-top: 1px solid var(--border-line); padding-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+                <button class="btn-primary" id="showAddChildBtn" onclick="toggleAddChildForm(true)" style="margin: 0; width: auto;">+ Pridať dieťatko</button>
+                <span style="font-size: 12px; color: var(--text-muted);">Fáza vývoja sa nastaví automaticky podľa veku.</span>
+            </div>
+
+            <!-- Add Child Form -->
+            <div id="addChildFormContainer" style="display: none; margin-top: 16px; border-top: 1px dashed var(--border-line); padding-top: 16px;">
+                <h4 style="margin-bottom: 12px; font-weight: 700;">Pridať nové dieťatko</h4>
+                
+                <form id="profileForm" onsubmit="saveProfile(event)">
+                    <div class="form-group">
+                        <label for="childName">Meno dieťatka (ak ste už vybrali)</label>
+                        <input type="text" id="childName" class="form-input" placeholder="Napr. Samko, Elenka...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="childNameOptions">Zvažované mená (ak sa ešte rozhodujete)</label>
+                        <input type="text" id="childNameOptions" class="form-input" placeholder="Napr. Leo, Matúš, Oliver (oddelené čiarkou)">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="childGender">Pohlavie dieťatka</label>
+                            <select id="childGender" class="form-input" style="padding: 10px 16px;">
+                                <option value="nevieme">Zatiaľ nevieme</option>
+                                <option value="chlapec">Chlapec</option>
+                                <option value="dieva">Dievča</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="childBirthdate">Dátum narodenia (alebo očakávaný termín)*</label>
+                            <input type="date" id="childBirthdate" class="form-input" required>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; margin-top: 16px;">
+                        <button type="submit" class="btn-primary" style="flex: 1; margin: 0;">Uložiť profil</button>
+                        <button type="button" class="btn-secondary" style="flex: 1; margin: 0;" onclick="toggleAddChildForm(false)">Zrušiť</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stage Lock Warning Modal -->
+    <div class="modal" id="lockModal">
+        <div class="modal-content" style="max-width: 420px; text-align: center; padding: 40px 32px;">
+            <button class="modal-close" onclick="closeLockModal()">&times;</button>
+            <div style="font-size: 56px; margin-bottom: 20px;" id="lockModalIcon">🔒</div>
+            <h3 class="modal-title" id="lockModalTitle">Táto fáza je uzamknutá</h3>
+            <p id="lockModalMessage" style="color: var(--text-muted); margin-bottom: 28px; line-height: 1.5; font-size: 15px;"></p>
+            <button class="btn-primary" onclick="closeLockModal()" style="margin: 0; width: 100%;">Rozumiem</button>
+        </div>
+    </div>
+
+    <!-- Announce Birth Modal -->
+    <div class="modal" id="announceBirthModal">
+        <div class="modal-content" style="max-width: 450px;">
+            <button class="modal-close" onclick="closeAnnounceBirthModal()">&times;</button>
+            <h3 class="modal-title">🎉 Gratulujeme k narodeniu dieťatka!</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                Zadajte skutočné údaje o vašom dieťatku, aby sme mohli presne prispôsobiť rady, míľniky a kalkulačky.
+            </p>
+            
+            <form id="announceBirthForm" onsubmit="handleAnnounceBirth(event)">
+                <div class="form-group">
+                    <label for="birthChildName">Meno dieťatka*</label>
+                    <input type="text" id="birthChildName" class="form-input" required placeholder="Napr. Samko, Elenka...">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="birthChildGender">Pohlavie</label>
+                        <select id="birthChildGender" class="form-input" style="padding: 10px 16px;">
+                            <option value="chlapec">Chlapec</option>
+                            <option value="dieva">Dievča</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="birthChildDate">Skutočný dátum narodenia*</label>
+                        <input type="date" id="birthChildDate" class="form-input" required>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary" style="margin-top: 16px; width: 100%;">Uložiť a odomknúť ďalšiu fázu! 🚀</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Parent Profile Detail Modal -->
+    <div class="modal" id="parentProfileDetailModal">
+        <div class="modal-content" style="max-width: 500px; padding: 28px;">
+            <button class="modal-close" onclick="closeParentProfileDetailModal()">&times;</button>
+            <div id="parentProfileDetailContent" style="display: flex; flex-direction: column; gap: 16px;">
+                <!-- Filled dynamically by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
